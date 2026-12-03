@@ -1,5 +1,14 @@
 ## [Unreleased]
 
+### Added
+
+- `ZBValidateOptions::awaitDomainInfo` (`std::optional<bool>`): sends `await=true|false` on `validate` (GET and POST), only when set, never on `validateBatch`. It only takes effect with `domainInfo = true` and can add up to about 30 s; keep the HTTP timeout at 60 s or more. It is the last member, so positional initialisers keep their meaning.
+- `ZBValidateResponse::domainDetectedServices` (`std::optional<ZBDomainDetectedServices>`, with `ZBDetectedService` entries `name`, `key`, `category` in `integrations` and `services`): unset for null or absent, empty lists when none were found. Rows of `validateBatch` carry it too. A wrong JSON type is a `ZBJsonFieldTypeError`. `toString` and `operator==` include it.
+
+### Fixed
+
+- The documented `domainWebsiteExists` and `domainRegistrantCompanyName` values were wrong: they are `"true"`, `"false"`, `"unchecked"` and `"not_found"`.
+
 ## [4.0.0] - 2026-11-17
 
 ### Upgrading

@@ -313,6 +313,9 @@ void ZeroBounce::validate(
         if (options.domainInfo.has_value()) {
             form << "&domain_info=" + urlEncode(options.domainInfo.value() ? "true" : "false");
         }
+        if (options.awaitDomainInfo.has_value()) {
+            form << "&await=" + urlEncode(options.awaitDomainInfo.value() ? "true" : "false");
+        }
         if (options.greylistProcessing.has_value()) {
             form << "&greylist_processing=" + urlEncode(options.greylistProcessing.value() ? "true" : "false");
         }
@@ -360,6 +363,9 @@ void ZeroBounce::validate(
     }
     if (options.domainInfo.has_value()) {
         urlBuilder << "&domain_info=" + urlEncode(options.domainInfo.value() ? "true" : "false");
+    }
+    if (options.awaitDomainInfo.has_value()) {
+        urlBuilder << "&await=" + urlEncode(options.awaitDomainInfo.value() ? "true" : "false");
     }
     if (options.greylistProcessing.has_value()) {
         urlBuilder << "&greylist_processing=" + urlEncode(options.greylistProcessing.value() ? "true" : "false");

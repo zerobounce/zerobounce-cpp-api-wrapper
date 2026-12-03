@@ -78,13 +78,20 @@ struct ZBValidateOptions {
     std::optional<int> timeout;
     std::optional<bool> activityData;
     std::optional<bool> verifyPlus;
-    /** Adds domainWebsiteExists and domainRegistrantCompanyName to the response. */
+    /** Adds domainWebsiteExists, domainRegistrantCompanyName and domainDetectedServices to the response. */
     std::optional<bool> domainInfo;
     /** Processes a greylisted address again instead of returning it as unknown. */
     std::optional<bool> greylistProcessing;
     /** Where the result is sent once ready. Only valid with greylistProcessing = true. */
     std::optional<std::string> callbackUrl;
     bool usePost = false;
+    /**
+     * Single validate only, never sent with validateBatch. Only takes effect with
+     * domainInfo = true. The API waits for the domain lookup, which can add up to
+     * about 30 s: keep the HTTP timeout at 60 s or more (the default is 120 s).
+     * Appended last so positional initialisers keep their meaning.
+     */
+    std::optional<bool> awaitDomainInfo;
 };
 
 /** A per-provider seed cap for createInboxPlacementTest. */

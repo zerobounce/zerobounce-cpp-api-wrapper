@@ -390,6 +390,7 @@ void validationSpend() {
         options.activityData = true;
         options.verifyPlus = true;
         options.domainInfo = true;
+        options.awaitDomainInfo = true;
         options.greylistProcessing = true;
         options.callbackUrl = kCallback;
         std::string problem = "no response";

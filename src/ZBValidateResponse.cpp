@@ -3,6 +3,82 @@
 #include "ZeroBounce/utils.h"
 #include "ZeroBounce/ZBValidateResponse.h"
 
+namespace {
+
+std::string servicesToString(const std::vector<ZBDetectedService>& list) {
+    std::stringstream stringStream;
+    stringStream << '[';
+    for (size_t index = 0; index < list.size(); index++) {
+        if (index > 0) {
+            stringStream << ", ";
+        }
+        stringStream << list[index].toString();
+    }
+    stringStream << ']';
+    return stringStream.str();
+}
+
+std::vector<ZBDetectedService> servicesFromJson(const json& j, const std::string& key) {
+    std::vector<ZBDetectedService> list;
+    if (j.count(key) == 0 || j.at(key).is_null()) {
+        return list;
+    }
+    const json& value = j.at(key);
+    const std::string path = "domain_detected_services." + key;
+    if (!value.is_array()) {
+        throw ZBJsonFieldTypeError(path);
+    }
+    for (const auto& item : value) {
+        if (!item.is_object()) {
+            throw ZBJsonFieldTypeError(path);
+        }
+        list.push_back(ZBDetectedService::from_json(item));
+    }
+    return list;
+}
+
+}  // namespace
+
+std::string ZBDetectedService::toString() const {
+    std::stringstream stringStream;
+    stringStream << "ZBDetectedService{name='" << name << "', key='" << key <<
+        "', category='" << category << "'}";
+    return stringStream.str();
+}
+
+ZBDetectedService ZBDetectedService::from_json(const json& j) {
+    ZBDetectedService s;
+    s.name = getOrDefault<std::string>(j, "name", "");
+    s.key = getOrDefault<std::string>(j, "key", "");
+    s.category = getOrDefault<std::string>(j, "category", "");
+    return s;
+}
+
+bool ZBDetectedService::operator==(const ZBDetectedService& other) const {
+    return name == other.name && key == other.key && category == other.category;
+}
+
+std::string ZBDomainDetectedServices::toString() const {
+    std::stringstream stringStream;
+    stringStream << "ZBDomainDetectedServices{integrations=" << servicesToString(integrations) <<
+        ", services=" << servicesToString(services) << '}';
+    return stringStream.str();
+}
+
+ZBDomainDetectedServices ZBDomainDetectedServices::from_json(const json& j) {
+    if (!j.is_object()) {
+        throw ZBJsonFieldTypeError("domain_detected_services");
+    }
+    ZBDomainDetectedServices s;
+    s.integrations = servicesFromJson(j, "integrations");
+    s.services = servicesFromJson(j, "services");
+    return s;
+}
+
+bool ZBDomainDetectedServices::operator==(const ZBDomainDetectedServices& other) const {
+    return integrations == other.integrations && services == other.services;
+}
+
 std::string ZBValidateResponse::toString(bool isBatch)
 {
     std::stringstream stringStream;
@@ -35,6 +111,8 @@ std::string ZBValidateResponse::toString(bool isBatch)
                 ", processedAt='" << processedAt << '\'' <<
                 ", domainWebsiteExists='" << domainWebsiteExists << '\'' <<
                 ", domainRegistrantCompanyName='" << domainRegistrantCompanyName << '\'' <<
+                ", domainDetectedServices=" <<
+                    (domainDetectedServices.has_value() ? domainDetectedServices->toString() : "null") <<
                 ", message='" << message << '\'';
 
     if (!isBatch) {
@@ -91,6 +169,9 @@ ZBValidateResponse ZBValidateResponse::from_json(const json& j) {
     r.processedAt = getOrDefault<std::string>(j, "processed_at", "");
     r.domainWebsiteExists = getOrDefault<std::string>(j, "domain_website_exists", "");
     r.domainRegistrantCompanyName = getOrDefault<std::string>(j, "domain_registrant_company_name", "");
+    if (j.count("domain_detected_services") != 0 && !j["domain_detected_services"].is_null()) {
+        r.domainDetectedServices = ZBDomainDetectedServices::from_json(j["domain_detected_services"]);
+    }
     // A greylist pickup that is still running returns "Message" instead of a result.
     r.message = getOrDefault<std::string>(j, "Message", "");
     r.error = getOrDefault<std::string>(j, "error", "");
@@ -121,5 +202,6 @@ bool ZBValidateResponse::operator==(const ZBValidateResponse& other) const {
         zipCode == other.zipCode &&
         country == other.country &&
         processedAt == other.processedAt &&
+        domainDetectedServices == other.domainDetectedServices &&
         error == other.error;
 }

@@ -387,8 +387,14 @@ You should see an output like this
 ZeroBounce* zb = ZeroBounce::getInstance();
 
 ZBValidateOptions options;
-// domainInfo adds domainWebsiteExists and domainRegistrantCompanyName.
+// domainInfo adds domainWebsiteExists ("true", "false" or "unchecked"),
+// domainRegistrantCompanyName ("not_found" or "unchecked" when there is none)
+// and domainDetectedServices (integrations and services, or unset).
 options.domainInfo = true;
+// awaitDomainInfo only takes effect with domainInfo = true and waits for the
+// domain lookup, which can add up to about 30 s. Keep the HTTP timeout at 60 s
+// or more (the default is 120 s). Single validate only: validateBatch ignores it.
+options.awaitDomainInfo = true;
 // greylistProcessing re-runs a greylisted address instead of returning unknown.
 options.greylistProcessing = true;
 // callbackUrl is only allowed together with greylistProcessing = true.
@@ -399,6 +405,11 @@ zb->validate("someone@example.com", "", options,
         // While the greylist retry is still running the API returns a message
         // instead of a result; validate again in about 30 minutes.
         std::cout << response.message << " " << response.domainWebsiteExists << std::endl;
+        if (response.domainDetectedServices.has_value()) {
+            for (const auto& service : response.domainDetectedServices->services) {
+                std::cout << service.name << " (" << service.key << ", " << service.category << ")" << std::endl;
+            }
+        }
     },
     [](ZBErrorResponse error) { std::cout << error.toString() << std::endl; }
 );

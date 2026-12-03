@@ -1511,6 +1511,7 @@ TEST(OfflineApi, ValidateSendsTheNewOptionsOnlyWhenSet) {
                     [&](ZBErrorResponse e) { FAIL() << e.toString(); });
     auto plain = onlyRequest(api);
     EXPECT_EQ(plain.url.find("domain_info"), std::string::npos);
+    EXPECT_EQ(plain.url.find("await"), std::string::npos);
     EXPECT_EQ(plain.url.find("greylist_processing"), std::string::npos);
     EXPECT_EQ(plain.url.find("callback_url"), std::string::npos);
 
@@ -1523,6 +1524,37 @@ TEST(OfflineApi, ValidateSendsTheNewOptionsOnlyWhenSet) {
     auto withOptions = onlyRequest(api);
     EXPECT_NE(withOptions.url.find("domain_info=true"), std::string::npos);
     EXPECT_NE(withOptions.url.find("greylist_processing=false"), std::string::npos);
+    EXPECT_EQ(withOptions.url.find("await"), std::string::npos);
+
+    for (bool value : {true, false}) {
+        const std::string expected = std::string("await=") + (value ? "true" : "false");
+        api.clear();
+        ZBValidateOptions awaited;
+        awaited.domainInfo = true;
+        awaited.awaitDomainInfo = value;
+        client.validate("a@example.com", "", awaited, [&](ZBValidateResponse) {},
+                        [&](ZBErrorResponse e) { FAIL() << e.toString(); });
+        auto got = onlyRequest(api);
+        EXPECT_EQ(got.method, "GET");
+        EXPECT_NE(got.url.find(expected), std::string::npos) << got.url;
+
+        api.clear();
+        awaited.usePost = true;
+        client.validate("a@example.com", "", awaited, [&](ZBValidateResponse) {},
+                        [&](ZBErrorResponse e) { FAIL() << e.toString(); });
+        auto posted = onlyRequest(api);
+        EXPECT_EQ(posted.method, "POST");
+        EXPECT_NE(posted.body.find(expected), std::string::npos) << posted.body;
+    }
+
+    // Only set when asked: a POST without it sends no await.
+    api.clear();
+    ZBValidateOptions postedPlain;
+    postedPlain.domainInfo = true;
+    postedPlain.usePost = true;
+    client.validate("a@example.com", "", postedPlain, [&](ZBValidateResponse) {},
+                    [&](ZBErrorResponse e) { FAIL() << e.toString(); });
+    EXPECT_EQ(onlyRequest(api).body.find("await"), std::string::npos);
 
     api.clear();
     ZBValidateOptions posted;
@@ -1535,6 +1567,74 @@ TEST(OfflineApi, ValidateSendsTheNewOptionsOnlyWhenSet) {
     EXPECT_EQ(form.method, "POST");
     EXPECT_NE(form.body.find("greylist_processing=true"), std::string::npos);
     EXPECT_NE(form.body.find("callback_url="), std::string::npos);
+}
+
+TEST(OfflineApi, ValidateBatchNeverSendsAwaitOrDomainInfo) {
+    FakeApi api;
+    OfflineClient client(api, "parity-key");
+    ZBValidateOptions all;
+    all.domainInfo = true;
+    all.awaitDomainInfo = true;
+    all.activityData = true;
+    client.validateBatch({{"a@example.com"}}, all, [&](ZBValidateBatchResponse) {},
+                         [&](ZBErrorResponse) {});
+    auto request = onlyRequest(api);
+    EXPECT_NE(request.url.find("/validatebatch"), std::string::npos);
+    EXPECT_EQ(request.body.find("await"), std::string::npos) << request.body;
+    EXPECT_EQ(request.body.find("domain_info"), std::string::npos) << request.body;
+    EXPECT_NE(request.body.find("activity_data"), std::string::npos);
+}
+
+TEST(OfflineApi, ValidateParsesDomainDetectedServices) {
+    const std::string head = R"({"address":"a@example.com","status":"valid")";
+    auto parse = [&](const std::string& extra) {
+        return ZBValidateResponse::from_json(json::parse(head + extra + "}"));
+    };
+
+    ZBValidateResponse full = parse(R"(,"domain_detected_services":{"integrations":[{"name":"Stripe","key":"stripe","category":"Developer & Cloud"}],"services":[{"name":"Microsoft 365","key":"microsoft_365","category":"Productivity & Collaboration"},{"name":"Zendesk","key":"zendesk","category":"Email & Messaging"}]})");
+    ASSERT_TRUE(full.domainDetectedServices.has_value());
+    ASSERT_EQ(full.domainDetectedServices->integrations.size(), 1u);
+    EXPECT_EQ(full.domainDetectedServices->integrations[0].key, "stripe");
+    EXPECT_EQ(full.domainDetectedServices->integrations[0].category, "Developer & Cloud");
+    ASSERT_EQ(full.domainDetectedServices->services.size(), 2u);
+    EXPECT_EQ(full.domainDetectedServices->services[1].name, "Zendesk");
+    EXPECT_NE(full.toString().find("domainDetectedServices=ZBDomainDetectedServices{"), std::string::npos);
+    EXPECT_NE(full.toString().find("key='microsoft_365'"), std::string::npos);
+    ZBValidateResponse changed = full;
+    changed.domainDetectedServices->services[0].key = "other";
+    EXPECT_NE(full, changed);
+    changed.domainDetectedServices.reset();
+    EXPECT_NE(full, changed);
+
+    ZBValidateResponse empty = parse(R"(,"domain_detected_services":{"integrations":[],"services":[]})");
+    ASSERT_TRUE(empty.domainDetectedServices.has_value());
+    EXPECT_TRUE(empty.domainDetectedServices->integrations.empty());
+    EXPECT_TRUE(empty.domainDetectedServices->services.empty());
+
+    ZBValidateResponse nulled = parse(R"(,"domain_detected_services":null)");
+    EXPECT_FALSE(nulled.domainDetectedServices.has_value());
+    EXPECT_NE(nulled.toString().find("domainDetectedServices=null"), std::string::npos);
+    EXPECT_FALSE(parse("").domainDetectedServices.has_value());
+
+    // Batch rows share the model.
+    ZBValidateBatchResponse batch = ZBValidateBatchResponse::from_json(json::parse(
+        R"({"email_batch":[)" + head + R"(,"domain_detected_services":{"integrations":[],"services":[{"name":"Zendesk","key":"zendesk","category":"Email & Messaging"}]}}],"errors":[]})"));
+    ASSERT_EQ(batch.emailBatch.size(), 1u);
+    ASSERT_TRUE(batch.emailBatch[0].domainDetectedServices.has_value());
+    EXPECT_EQ(batch.emailBatch[0].domainDetectedServices->services.size(), 1u);
+
+    // Wrong types, at every level, are rejected.
+    for (const char* bad : {
+             R"(,"domain_detected_services":"x")", R"(,"domain_detected_services":[])",
+             R"(,"domain_detected_services":1)", R"(,"domain_detected_services":{"integrations":{}})",
+             R"(,"domain_detected_services":{"services":"x"})",
+             R"(,"domain_detected_services":{"services":[1]})",
+             R"(,"domain_detected_services":{"integrations":["x"]})",
+             R"(,"domain_detected_services":{"services":[{"name":1}]})",
+             R"(,"domain_detected_services":{"integrations":[{"key":true}]})",
+             R"(,"domain_detected_services":{"services":[{"category":[]}]})"}) {
+        EXPECT_THROW(parse(bad), ZBJsonFieldTypeError) << bad;
+    }
 }
 
 TEST(OfflineApi, CallbackUrlWithoutGreylistProcessingSendsNoRequest) {
@@ -3375,9 +3475,19 @@ TEST(OfflineApi, EveryFieldAModelReadsIsTypeChecked) {
             json row = {{"address", "a@b.c"}, {"status", "valid"}};
             json small = json::object();
             if (withField) {
-                body[field] = json::object();
-                row[field] = json::object();
-                small[field] = json::object();
+                // domain_detected_services takes an object, so it is given a string; its
+                // entries' fields live one level down, in a list item.
+                const bool nestedEntry = field == "name" || field == "key" || field == "category";
+                const json bad = field == "domain_detected_services" ? json("x") : json::object();
+                if (nestedEntry) {
+                    json entry = {{field, json::object()}};
+                    json detected = {{"services", json::array({entry})}};
+                    body["domain_detected_services"] = detected;
+                    row["domain_detected_services"] = detected;
+                }
+                body[field] = bad;
+                row[field] = bad;
+                small[field] = bad;
             }
             if (field != "email_batch") body["email_batch"] = json::array({row});
             if (field != "errors") body["errors"] = json::array({small});
