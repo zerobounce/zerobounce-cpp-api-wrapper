@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [4.1.0] - 2026-12-03
+
 ### Added
 
 - `ZBValidateOptions::awaitDomainInfo` (`std::optional<bool>`): sends `await=true|false` on `validate` (GET and POST), only when set, never on `validateBatch`. It only takes effect with `domainInfo = true` and can add up to about 30 s; keep the HTTP timeout at 60 s or more. It is the last member, so positional initialisers keep their meaning.
@@ -339,7 +341,8 @@ This release is **4.0.0**. A 3.0.x program needs a rebuild, and a few lines of s
 
 - Initial release: `getCredits`, `getApiUsage`, `validate`, `validateBatch`, bulk and AI-scoring file methods, `getActivityData`, and `findEmail`.
 
-[Unreleased]: https://github.com/zerobounce/zerobounce-cpp-api-wrapper/compare/v4.0.0...HEAD
+[Unreleased]: https://github.com/zerobounce/zerobounce-cpp-api-wrapper/compare/v4.1.0...HEAD
+[4.1.0]: https://github.com/zerobounce/zerobounce-cpp-api-wrapper/compare/v4.0.0...v4.1.0
 [4.0.0]: https://github.com/zerobounce/zerobounce-cpp-api-wrapper/compare/v3.0.1...v4.0.0
 [3.0.1]: https://github.com/zerobounce/zerobounce-cpp-api-wrapper/compare/v3.0.0...v3.0.1
 [3.0.0]: https://github.com/zerobounce/zerobounce-cpp-api-wrapper/compare/v2.2.0...v3.0.0
