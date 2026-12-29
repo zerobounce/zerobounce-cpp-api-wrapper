@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [4.2.1] - 2026-12-29
+
 ### Security
 
 - The bundled libcurl moves from 8.23.0 to 8.24.0, checked against the SHA-256 of the release archive. curl's [vulnerability table](https://curl.se/docs/vulnerabilities.html) lists 19 advisories that affect 8.23.0 and are fixed in 8.24.0 (5 Medium, 14 Low; one of the Low ones is in the command-line tool only). None is known to be reachable through this SDK: they need features it does not use, such as redirects, sessions shared between threads, client certificates, certificate status checks or other protocols. A build with `-DCPR_USE_SYSTEM_CURL=ON` uses the system's libcurl and is not affected by this change.
@@ -359,7 +361,8 @@ This release is **4.0.0**. A 3.0.x program needs a rebuild, and a few lines of s
 
 - Initial release: `getCredits`, `getApiUsage`, `validate`, `validateBatch`, bulk and AI-scoring file methods, `getActivityData`, and `findEmail`.
 
-[Unreleased]: https://github.com/zerobounce/zerobounce-cpp-api-wrapper/compare/v4.2.0...HEAD
+[Unreleased]: https://github.com/zerobounce/zerobounce-cpp-api-wrapper/compare/v4.2.1...HEAD
+[4.2.1]: https://github.com/zerobounce/zerobounce-cpp-api-wrapper/compare/v4.2.0...v4.2.1
 [4.2.0]: https://github.com/zerobounce/zerobounce-cpp-api-wrapper/compare/v4.1.0...v4.2.0
 [4.1.0]: https://github.com/zerobounce/zerobounce-cpp-api-wrapper/compare/v4.0.0...v4.1.0
 [4.0.0]: https://github.com/zerobounce/zerobounce-cpp-api-wrapper/compare/v3.0.1...v4.0.0
