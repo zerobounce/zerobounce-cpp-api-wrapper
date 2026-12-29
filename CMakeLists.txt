@@ -38,8 +38,8 @@ include(FetchContent)
 # with -DCPR_USE_SYSTEM_CURL=ON.
 FetchContent_Declare(
     curl
-    URL https://github.com/curl/curl/releases/download/curl-8_23_0/curl-8.23.0.tar.xz
-    URL_HASH SHA256=8dadd7d2536a314f982ad05a651b713f426bf7d02cc2c76cffb9796f2218e6c5
+    URL https://github.com/curl/curl/releases/download/curl-8_24_0/curl-8.24.0.tar.xz
+    URL_HASH SHA256=fc2186817a3966cc99567da5d7284bcd5ed0538d654a634f666ebeeeebe4b174
 )
 # Since curl 8.13, CURL_USE_LIBPSL=ON (its default) fails the configure when
 # libpsl is not installed. libpsl only checks cookie domains, and curl 8.10.1
@@ -80,7 +80,9 @@ endif()
 # (git ls-remote https://github.com/libcpr/cpr.git refs/tags/1.11.2), so a moved
 # tag cannot change what is built.
 # cpr stays at 1.11.2: 1.15.1 needs CMake 3.24 and the project supports 3.20, and it
-# builds libpsl with meson unless CPR_CURL_USE_LIBPSL is turned off.
+# builds libpsl with meson unless CPR_CURL_USE_LIBPSL is turned off. 1.14.2 works with
+# CMake 3.20 and that option off, but adds fields to cpr::Response, which the public
+# request handler API returns, so it waits for a minor version.
 FetchContent_Declare(
     cpr
     GIT_REPOSITORY https://github.com/libcpr/cpr.git

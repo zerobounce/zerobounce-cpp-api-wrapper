@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+### Security
+
+- The bundled libcurl moves from 8.23.0 to 8.24.0, checked against the SHA-256 of the release archive. curl's [vulnerability table](https://curl.se/docs/vulnerabilities.html) lists 19 advisories that affect 8.23.0 and are fixed in 8.24.0 (5 Medium, 14 Low; one of the Low ones is in the command-line tool only). None is known to be reachable through this SDK: they need features it does not use, such as redirects, sessions shared between threads, client certificates, certificate status checks or other protocols. A build with `-DCPR_USE_SYSTEM_CURL=ON` uses the system's libcurl and is not affected by this change.
+
+### Changed
+
+- With curl 8.24.0 on OpenSSL (Linux and macOS), a server certificate must list its host name as a Subject Alternative Name: curl no longer falls back to the certificate's Common Name. This can only matter with a base URL or proxy of your own whose certificate has no Subject Alternative Name.
+
 ## [4.2.0] - 2026-12-29
 
 ### Upgrading
