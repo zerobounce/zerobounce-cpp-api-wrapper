@@ -1047,6 +1047,22 @@ TEST_F(Tests, testActivityDataInvalid) {
     );
 }
 
+TEST_F(Tests, testActivityDataCapped) {
+    // The live API caps the count.
+    ZBActivityDataResponse capped = ZBActivityDataResponse::from_json(json::parse(R"({"found":true,"active_in_days":"365+"})"));
+    EXPECT_EQ(capped.activeInDays, 365);
+    EXPECT_EQ(capped.activeInDaysText, "365+");
+    EXPECT_NE(capped.toString().find("activeInDaysText='365+'"), std::string::npos);
+
+    ZBActivityDataResponse exact = ZBActivityDataResponse::from_json(json::parse(R"({"found":true,"active_in_days":"365"})"));
+    EXPECT_EQ(exact.activeInDays, 365);
+    EXPECT_FALSE(capped == exact);
+
+    ZBActivityDataResponse none = ZBActivityDataResponse::from_json(json::parse(R"({"found":false,"active_in_days":null})"));
+    EXPECT_EQ(none.activeInDays, -1);
+    EXPECT_EQ(none.activeInDaysText, "");
+}
+
 TEST_F(Tests, testActivityDataValid) {
     std::string responseJson = "{\"found\":true,\"active_in_days\":\"180\"}";
 

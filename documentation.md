@@ -147,6 +147,7 @@ ZeroBounce::getInstance()->getActivityData(
     }
 );
 ```
+The API caps the day count and answers `"365+"`: `activeInDays` is then 365, and `activeInDaysText` keeps the API's text.
 
 * ####### The sendfile API allows user to send a file for bulk email validation
 ```cpp

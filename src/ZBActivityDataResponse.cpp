@@ -10,6 +10,7 @@ std::string ZBActivityDataResponse::toString()
                 "found=" << found <<
                 ", activeInDays='" << activeInDays << '\'' <<
                 ", error='" << error << '\'' <<
+                ", activeInDaysText='" << activeInDaysText << '\'' <<
                 '}';
 
     return stringStream.str();
@@ -21,6 +22,7 @@ ZBActivityDataResponse ZBActivityDataResponse::from_json(const json& j) {
     r.found = getOrDefault<bool>(j, "found", false);
     r.activeInDays = std::stoi(getOrDefault<std::string>(j, "active_in_days", "-1"));
     r.error = getOrDefault<std::string>(j, "error", "");
+    r.activeInDaysText = getOrDefault<std::string>(j, "active_in_days", "");
 
     return r;
 }
@@ -28,5 +30,6 @@ ZBActivityDataResponse ZBActivityDataResponse::from_json(const json& j) {
 bool ZBActivityDataResponse::operator==(const ZBActivityDataResponse& other) const {
     return found == other.found &&
         activeInDays == other.activeInDays &&
-        error == other.error;
+        error == other.error &&
+        activeInDaysText == other.activeInDaysText;
 }

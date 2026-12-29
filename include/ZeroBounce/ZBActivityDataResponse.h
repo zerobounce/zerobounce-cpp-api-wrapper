@@ -13,8 +13,11 @@ using json = nlohmann::json;
 class ZBActivityDataResponse {
     public:
         bool found = false;
+        /** The day count, -1 for none. The API caps it and answers "365+", which is 365 here. */
         int activeInDays = -1;
         std::string error;
+        /** The day count as the API sent it, such as "180" or "365+"; empty for none. */
+        std::string activeInDaysText;
 
         std::string toString();
 

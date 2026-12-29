@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+### Upgrading
+
+- **Source compatible, binary layout changed:** `ZBActivityDataResponse` grew a field at the end, so a program built against the 4.1.0 headers must be rebuilt.
+
+### Added
+
+- `ZBActivityDataResponse::activeInDaysText`: the activity day count as the API sent it, such as `"180"` or `"365+"` (the API caps the count; `activeInDays` is 365 for it), empty for none. `toString()` prints it and `==` compares it.
+
 ## [4.1.0] - 2026-12-03
 
 ### Added
