@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [4.2.0] - 2026-12-29
+
 ### Upgrading
 
 - **Source compatible, binary layout changed:** `ZBActivityDataResponse` grew a field at the end, so a program built against the 4.1.0 headers must be rebuilt.
@@ -349,7 +351,8 @@ This release is **4.0.0**. A 3.0.x program needs a rebuild, and a few lines of s
 
 - Initial release: `getCredits`, `getApiUsage`, `validate`, `validateBatch`, bulk and AI-scoring file methods, `getActivityData`, and `findEmail`.
 
-[Unreleased]: https://github.com/zerobounce/zerobounce-cpp-api-wrapper/compare/v4.1.0...HEAD
+[Unreleased]: https://github.com/zerobounce/zerobounce-cpp-api-wrapper/compare/v4.2.0...HEAD
+[4.2.0]: https://github.com/zerobounce/zerobounce-cpp-api-wrapper/compare/v4.1.0...v4.2.0
 [4.1.0]: https://github.com/zerobounce/zerobounce-cpp-api-wrapper/compare/v4.0.0...v4.1.0
 [4.0.0]: https://github.com/zerobounce/zerobounce-cpp-api-wrapper/compare/v3.0.1...v4.0.0
 [3.0.1]: https://github.com/zerobounce/zerobounce-cpp-api-wrapper/compare/v3.0.0...v3.0.1
